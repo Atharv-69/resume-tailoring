@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Tailor — Tailored Resume & Cover Letter Generator</title>
+  <meta name="description" content="Upload your resume and a job description. Get a tailored resume and cover letter in seconds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <span class="brand-name">AI Resume Tailor</span>
+      </div>
+      <div class="header-badge">MVP · Personal Use</div>
+    </div>
+  </header>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-pill">✦ Powered by AI</div>
+      <h1 class="hero-title">Turn any job description into a<br /><span class="gradient-text">tailored resume &amp; cover letter.</span></h1>
+      <p class="hero-subtitle">Upload your existing resume and paste or upload any job description. The AI tailors your application without inventing experience.</p>
+    </div>
+  </section>
+
+  <!-- ── Upload Section ───────────────────────────────────────────────────── -->
+  <main class="main" id="main">
+    <div class="container">
+
+      <!-- Upload grid -->
+      <div class="upload-grid" id="upload-section">
+
+        <!-- Card 1: Resume -->
+        <div class="card upload-card" id="resume-card">
+          <div class="card-header">
+            <div class="card-icon card-icon--blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="card-title">Upload Your Master Resume</h2>
+              <p class="card-desc">Source of truth for your experience, skills, and projects.</p>
+            </div>
+          </div>
+
+          <div class="dropzone" id="resume-dropzone" tabindex="0" role="button" aria-label="Upload resume file">
+            <input type="file" id="resume-input" accept=".pdf,.docx" class="file-input" aria-hidden="true" />
+            <div class="dropzone-icon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 16 12 12 8 16"/>
+                <line x1="12" y1="12" x2="12" y2="21"/>
+                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <span class="dropzone-primary">Drag &amp; drop your resume</span>
+              <span class="dropzone-secondary">or <button class="browse-btn" type="button" onclick="document.getElementById('resume-input').click()">browse files</button></span>
+            </div>
+            <div class="dropzone-hint">PDF or DOCX · Max 10 MB</div>
+          </div>
+
+          <div class="file-preview" id="resume-preview" hidden>
+            <div class="file-preview-inner">
+              <div class="file-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <span class="file-name" id="resume-filename"></span>
+              <button class="file-remove" id="resume-remove" type="button" aria-label="Remove resume">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: JD -->
+        <div class="card upload-card" id="jd-card">
+          <div class="card-header">
+            <div class="card-icon card-icon--purple">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="card-title">Job Description</h2>
+              <p class="card-desc">Paste the JD or upload a file (PDF, DOCX, TXT).</p>
+            </div>
+          </div>
+
+          <!-- JD mode tabs -->
+          <div class="jd-tabs" role="tablist">
+            <button class="jd-tab active" id="tab-paste" role="tab" aria-selected="true" aria-controls="panel-paste">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Paste JD
+            </button>
+            <button class="jd-tab" id="tab-upload" role="tab" aria-selected="false" aria-controls="panel-upload">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+              </svg>
+              Upload JD
+            </button>
+          </div>
+
+          <!-- Paste panel -->
+          <div class="jd-panel" id="panel-paste" role="tabpanel" aria-labelledby="tab-paste">
+            <textarea
+              id="jd-textarea"
+              class="jd-textarea"
+              placeholder="Paste the full job description here…&#10;&#10;Include the job title, responsibilities, required skills, and qualifications."
+              rows="10"
+              aria-label="Job description text"
+            ></textarea>
+            <div class="char-count" id="char-count">0 characters</div>
+          </div>
+
+          <!-- Upload panel -->
+          <div class="jd-panel hidden" id="panel-upload" role="tabpanel" aria-labelledby="tab-upload">
+            <div class="dropzone dropzone--sm" id="jd-dropzone" tabindex="0" role="button" aria-label="Upload job description file">
+              <input type="file" id="jd-input" accept=".pdf,.docx,.txt" class="file-input" aria-hidden="true" />
+              <div class="dropzone-icon dropzone-icon--sm">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 16 12 12 8 16"/>
+                  <line x1="12" y1="12" x2="12" y2="21"/>
+                  <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+                </svg>
+              </div>
+              <div class="dropzone-text">
+                <span class="dropzone-primary">Drag &amp; drop the JD</span>
+                <span class="dropzone-secondary">or <button class="browse-btn" type="button" onclick="document.getElementById('jd-input').click()">browse files</button></span>
+              </div>
+              <div class="dropzone-hint">PDF, DOCX, or TXT · Max 10 MB</div>
+            </div>
+            <div class="file-preview" id="jd-preview" hidden>
+              <div class="file-preview-inner">
+                <div class="file-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                </div>
+                <span class="file-name" id="jd-filename"></span>
+                <button class="file-remove" id="jd-remove" type="button" aria-label="Remove JD file">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /upload-grid -->
+
+      <!-- Card 3: Resume Template Selector -->
+      <div class="card upload-card template-card" id="template-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="3" y1="9" x2="21" y2="9"/>
+              <line x1="9" y1="21" x2="9" y2="9"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="card-title">Resume Format &amp; Template</h2>
+            <p class="card-desc">Choose the application's built-in ATS template or independently upload your own template.</p>
+          </div>
+        </div>
+
+        <div class="template-options" role="radiogroup" aria-label="Resume template selection">
+          <button type="button" class="template-option active" id="tpl-opt-default" role="radio" aria-checked="true">
+            <div class="template-option-head">
+              <span class="template-radio"></span>
+              <span class="template-option-title">Default Template</span>
+              <span class="template-badge">App Built-in · ATS</span>
+            </div>
+            <p class="template-option-desc">Clean single-page ATS layout created by the application with navy accents, crisp section dividers, and right-aligned dates.</p>
+          </button>
+
+          <button type="button" class="template-option" id="tpl-opt-custom" role="radio" aria-checked="false">
+            <div class="template-option-head">
+              <span class="template-radio"></span>
+              <span class="template-option-title">Upload Custom Template</span>
+              <span class="template-badge template-badge--neutral">PDF / DOCX</span>
+            </div>
+            <p class="template-option-desc">Upload your own resume template independently. Your tailored resume will be generated strictly in that template's format.</p>
+          </button>
+        </div>
+
+        <div class="template-upload-wrap hidden" id="template-upload-wrap">
+          <div class="dropzone dropzone--sm" id="template-dropzone" tabindex="0" role="button" aria-label="Upload custom template file">
+            <input type="file" id="template-input" accept=".pdf,.docx" class="file-input" aria-hidden="true" />
+            <div class="dropzone-icon dropzone-icon--sm">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 16 12 12 8 16"/>
+                <line x1="12" y1="12" x2="12" y2="21"/>
+                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <span class="dropzone-primary">Drag &amp; drop your template file</span>
+              <span class="dropzone-secondary">or <button class="browse-btn" type="button" onclick="document.getElementById('template-input').click()">browse files</button></span>
+            </div>
+            <div class="dropzone-hint">PDF or DOCX template · Max 10 MB · Supports single-column &amp; 2-column layouts</div>
+          </div>
+
+          <div class="file-preview" id="template-preview" hidden>
+            <div class="file-preview-inner">
+              <div class="file-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <span class="file-name" id="template-filename"></span>
+              <button class="file-remove" id="template-remove" type="button" aria-label="Remove template file">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Generate button ──────────────────────────────────────────────── -->
+      <div class="generate-section">
+        <button class="btn-generate" id="generate-btn" type="button">
+          <span class="btn-icon">✨</span>
+          <span class="btn-text">Generate Tailored Application</span>
+        </button>
+        <p class="generate-hint">Your files are processed temporarily and never stored.</p>
+      </div>
+
+      <!-- ── Loading overlay ──────────────────────────────────────────────── -->
+      <div class="loading-section hidden" id="loading-section">
+        <div class="loading-card">
+          <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+          </div>
+          <div class="loading-text" id="loading-text">Analyzing your resume and job description…</div>
+          <div class="loading-steps">
+            <div class="loading-step active" id="step-1">
+              <div class="step-dot"></div>
+              <span>Extracting candidate information</span>
+            </div>
+            <div class="loading-step" id="step-2">
+              <div class="step-dot"></div>
+              <span>Matching skills &amp; experience</span>
+            </div>
+            <div class="loading-step" id="step-3">
+              <div class="step-dot"></div>
+              <span>Tailoring your application</span>
+            </div>
+            <div class="loading-step" id="step-4">
+              <div class="step-dot"></div>
+              <span>Preparing your files</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Error banner ─────────────────────────────────────────────────── -->
+      <div class="error-banner hidden" id="error-banner" role="alert">
+        <div class="error-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <span id="error-text"></span>
+        <button class="error-close" id="error-close" type="button" aria-label="Dismiss error">×</button>
+      </div>
+
+      <!-- ── Results Section ──────────────────────────────────────────────── -->
+      <section class="results-section hidden" id="results-section">
+
+        <!-- Results header -->
+        <div class="results-header">
+          <div class="results-header-left">
+            <div class="results-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Application Ready
+            </div>
+            <div class="results-meta" id="results-meta"></div>
+          </div>
+          <button class="btn-restart" id="restart-btn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            Start Over
+          </button>
+        </div>
+
+        <!-- Document tabs -->
+        <div class="doc-tabs-nav" role="tablist">
+          <button class="doc-tab active" id="doc-tab-resume" role="tab" aria-selected="true" aria-controls="doc-panel-resume">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            Tailored Resume
+          </button>
+          <button class="doc-tab" id="doc-tab-cover" role="tab" aria-selected="false" aria-controls="doc-panel-cover">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Cover Letter
+          </button>
+        </div>
+
+        <!-- Resume panel -->
+        <div class="doc-panel" id="doc-panel-resume" role="tabpanel" aria-labelledby="doc-tab-resume">
+          <div class="doc-panel-inner">
+            <div class="preview-pane">
+              <div class="preview-header">
+                <span class="preview-label">Preview</span>
+              </div>
+              <pre class="preview-content" id="resume-preview-content"></pre>
+            </div>
+            <div class="download-pane">
+              <div class="download-header">Download</div>
+              <button class="btn-download" id="dl-resume-pdf" type="button">
+                <div class="dl-icon dl-icon--red">PDF</div>
+                <div class="dl-info">
+                  <span class="dl-format">PDF Format</span>
+                  <span class="dl-desc">Best for sending</span>
+                </div>
+                <svg class="dl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+              <button class="btn-download" id="dl-resume-docx" type="button">
+                <div class="dl-icon dl-icon--blue">DOC</div>
+                <div class="dl-info">
+                  <span class="dl-format">DOCX Format</span>
+                  <span class="dl-desc">Best for editing</span>
+                </div>
+                <svg class="dl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cover Letter panel -->
+        <div class="doc-panel hidden" id="doc-panel-cover" role="tabpanel" aria-labelledby="doc-tab-cover">
+          <div class="doc-panel-inner">
+            <div class="preview-pane">
+              <div class="preview-header">
+                <span class="preview-label">Preview</span>
+              </div>
+              <div class="preview-content preview-content--prose" id="cover-preview-content"></div>
+            </div>
+            <div class="download-pane">
+              <div class="download-header">Download</div>
+              <button class="btn-download" id="dl-cover-pdf" type="button">
+                <div class="dl-icon dl-icon--red">PDF</div>
+                <div class="dl-info">
+                  <span class="dl-format">PDF Format</span>
+                  <span class="dl-desc">Best for sending</span>
+                </div>
+                <svg class="dl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+              <button class="btn-download" id="dl-cover-docx" type="button">
+                <div class="dl-icon dl-icon--blue">DOC</div>
+                <div class="dl-info">
+                  <span class="dl-format">DOCX Format</span>
+                  <span class="dl-desc">Best for editing</span>
+                </div>
+                <svg class="dl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optimization Summary -->
+        <div class="card summary-card" id="summary-card">
+          <div class="summary-header">
+            <h3 class="summary-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Optimization Summary
+            </h3>
+          </div>
+
+          <div class="summary-body">
+            <!-- ATS Score -->
+            <div class="ats-block">
+              <div class="ats-label">ATS Alignment Score</div>
+              <div class="ats-score-row">
+                <div class="ats-bar-wrap">
+                  <div class="ats-bar" id="ats-bar"></div>
+                </div>
+                <div class="ats-score-num" id="ats-score"></div>
+              </div>
+            </div>
+
+            <div class="summary-grid">
+              <!-- Matched skills -->
+              <div class="summary-block">
+                <div class="summary-block-title summary-block-title--green">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Matched Skills
+                </div>
+                <div class="tag-list" id="matched-skills"></div>
+              </div>
+
+              <!-- Experience emphasized -->
+              <div class="summary-block">
+                <div class="summary-block-title summary-block-title--blue">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                  Experience Emphasized
+                </div>
+                <div class="tag-list" id="experience-emphasized"></div>
+              </div>
+
+              <!-- Not included -->
+              <div class="summary-block">
+                <div class="summary-block-title summary-block-title--gray">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  Not Included (Unsupported)
+                </div>
+                <div class="tag-list" id="not-included"></div>
+                <p class="not-included-note">These JD requirements were not present in your original resume and were intentionally excluded.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section><!-- /results-section -->
+
+    </div><!-- /container -->
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>AI Resume Tailor · Personal MVP</span>
+      <span class="footer-note">Files are processed temporarily and never stored.</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

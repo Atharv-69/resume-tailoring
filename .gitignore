@@ -1,0 +1,34 @@
+# Dependencies
+backend/venv/
+backend/__pycache__/
+backend/app/__pycache__/
+backend/app/**/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment
+backend/.env
+.env
+*.env
+
+# Uploads (should never be committed)
+backend/uploads/
+backend/tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/settings.json
+*.swp
+*.swo
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
