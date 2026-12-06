@@ -346,8 +346,10 @@ This system is configured for a specific candidate. These facts are fixed:
   Fertilizer Rover, InterviewForge AI, AgentHire AI, Robotics Simulation,
   Robot Description Exploration
 - These facts MUST be preserved exactly as stated in the Master Resume.
-- If contact information (email, phone, LinkedIn, GitHub, portfolio) appears
-  in the Master Resume, it must be reproduced exactly.
+- If contact information (email, phone, LinkedIn, GitHub, portfolio) or
+  embedded hyperlinks (shown under EXTRACTED HYPERLINKS) appear in the Master
+  Resume, preserve their exact URLs in candidate fields and kept project/certification
+  descriptions. Never drop or alter URLs from the Master Resume.
 - Never alter any of these hardcoded facts.
 
 ════════════════════════════════════════════════════════════════

@@ -20,6 +20,11 @@ from typing import Optional, TYPE_CHECKING
 from xml.sax.saxutils import escape as _xml_escape
 
 from app.models.schemas import TailoredResult, CandidateInfo
+from app.utils.link_utils import (
+    append_docx_text_with_links,
+    build_link_maps,
+    linkify_rl_markup,
+)
 
 if TYPE_CHECKING:
     from app.services.style_extractor import ResumeStyle
@@ -75,7 +80,8 @@ def _section_label(style: "ResumeStyle", key: str, force_upper: Optional[bool] =
 # ─────────────────────────────────────────────────────────────────────────────
 
 def generate_resume_docx(result: TailoredResult,
-                         style: Optional["ResumeStyle"] = None) -> bytes:
+                         style: Optional["ResumeStyle"] = None,
+                         source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """Return a DOCX resume as bytes, styled according to *style* (or DEFAULT_STYLE)."""
     from app.services.style_extractor import DEFAULT_STYLE
     s = style or DEFAULT_STYLE
@@ -87,6 +93,7 @@ def generate_resume_docx(result: TailoredResult,
     from docx.oxml import OxmlElement
 
     doc = Document()
+    contact_links, content_links = build_link_maps(result, source_links)
 
     is_a4 = getattr(s, "page_size", "letter") == "a4"
     page_w_in = 8.27 if is_a4 else 8.5
@@ -137,6 +144,7 @@ def generate_resume_docx(result: TailoredResult,
         head_c = heading_rgb or s.heading_color_rgb
         sub_c  = text_rgb or getattr(s, "subhead_color_rgb", s.body_color_rgb)
         muted_c = text_rgb if text_rgb and sum(text_rgb) > 500 else (100, 100, 100)
+        link_c = (180, 212, 255) if (text_rgb and sum(text_rgb) > 500) else s.accent_color_rgb
 
         def new_p(p_style: Optional[str] = None):
             if p_style:
@@ -159,10 +167,14 @@ def generate_resume_docx(result: TailoredResult,
         def add_bullet(text: str):
             p = new_p("List Bullet" if container is doc else None)
             prefix = "" if container is doc else f"{getattr(s, 'bullet_char', '•')} "
-            run = p.add_run(prefix + text)
-            run.font.name = s.body_font
-            run.font.size = Pt(s.body_size)
-            run.font.color.rgb = RGBColor(*body_c)
+            append_docx_text_with_links(
+                p._p, doc.part, prefix + text,
+                link_map=content_links,
+                font_name=s.body_font,
+                font_size_pt=s.body_size,
+                base_color_rgb=body_c,
+                link_color_rgb=link_c,
+            )
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after  = Pt(1.5)
             p.paragraph_format.left_indent  = Inches(0.18)
@@ -170,12 +182,16 @@ def generate_resume_docx(result: TailoredResult,
         def add_plain(text: str, size: Optional[float] = None, italic: bool = False,
                       space_before: float = 2, space_after: float = 2, bold: bool = False):
             p = new_p()
-            run = p.add_run(text)
-            run.font.name   = s.body_font
-            run.font.size   = Pt(size if size is not None else s.body_size)
-            run.font.italic = italic
-            run.font.bold   = bold
-            run.font.color.rgb = RGBColor(*body_c)
+            append_docx_text_with_links(
+                p._p, doc.part, text,
+                link_map=content_links,
+                font_name=s.body_font,
+                font_size_pt=(size if size is not None else s.body_size),
+                bold=bold,
+                italic=italic,
+                base_color_rgb=body_c,
+                link_color_rgb=link_c,
+            )
             p.paragraph_format.space_before = Pt(space_before)
             p.paragraph_format.space_after  = Pt(space_after)
 
@@ -210,10 +226,14 @@ def generate_resume_docx(result: TailoredResult,
                 p_c.alignment = (
                     WD_ALIGN_PARAGRAPH.CENTER if c_centered else WD_ALIGN_PARAGRAPH.LEFT
                 )
-                r_c = p_c.add_run(" | ".join(parts))
-                r_c.font.name      = s.contact_font
-                r_c.font.size      = Pt(s.contact_size)
-                r_c.font.color.rgb = RGBColor(*(text_rgb or s.contact_color_rgb))
+                append_docx_text_with_links(
+                    p_c._p, doc.part, " | ".join(parts),
+                    link_map=contact_links,
+                    font_name=s.contact_font,
+                    font_size_pt=s.contact_size,
+                    base_color_rgb=(text_rgb or s.contact_color_rgb),
+                    link_color_rgb=link_c,
+                )
                 p_c.paragraph_format.space_after = Pt(5)
 
         for key in section_keys:
@@ -288,16 +308,24 @@ def generate_resume_docx(result: TailoredResult,
                 add_section_header(title)
                 for proj in resume.projects:
                     p = new_p()
-                    rn = p.add_run(proj.name)
-                    rn.font.bold = True
-                    rn.font.size = Pt(s.subhead_size)
-                    rn.font.name = s.subhead_font
-                    rn.font.color.rgb = RGBColor(*sub_c)
+                    append_docx_text_with_links(
+                        p._p, doc.part, proj.name,
+                        link_map=content_links,
+                        font_name=s.subhead_font,
+                        font_size_pt=s.subhead_size,
+                        bold=True,
+                        base_color_rgb=sub_c,
+                        link_color_rgb=link_c,
+                    )
                     if proj.technologies:
-                        rt = p.add_run(f"  |  {', '.join(proj.technologies)}")
-                        rt.font.color.rgb = RGBColor(*muted_c)
-                        rt.font.size      = Pt(s.body_size)
-                        rt.font.name      = s.body_font
+                        append_docx_text_with_links(
+                            p._p, doc.part, f"  |  {', '.join(proj.technologies)}",
+                            link_map=content_links,
+                            font_name=s.body_font,
+                            font_size_pt=s.body_size,
+                            base_color_rgb=muted_c,
+                            link_color_rgb=link_c,
+                        )
                     p.paragraph_format.space_before = Pt(5)
                     p.paragraph_format.space_after  = Pt(1)
                     if proj.description and proj.description.strip():
@@ -410,13 +438,17 @@ def generate_resume_pdf(result: TailoredResult,
                         style: Optional["ResumeStyle"] = None,
                         _space_scale: float = 1.0,
                         _font_scale: float = 1.0,
-                        _margin_scale: float = 1.0) -> bytes:
+                        _margin_scale: float = 1.0,
+                        source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """
     Return a PDF resume as bytes, styled to match *style* (or DEFAULT_STYLE).
-    Supports both single-column and two-column sidebar layouts.
+    Supports both single-column and two-column sidebar layouts, preserving
+    clickable hyperlinks.
     """
     from app.services.style_extractor import DEFAULT_STYLE, map_to_rl_font
     s = style or DEFAULT_STYLE
+    contact_links, content_links = build_link_maps(result, source_links)
+    accent_hex = f"#{s.accent_color_rgb[0]:02x}{s.accent_color_rgb[1]:02x}{s.accent_color_rgb[2]:02x}"
 
     from reportlab.lib.pagesizes import letter, A4
     from reportlab.lib.styles import ParagraphStyle
@@ -536,7 +568,8 @@ def generate_resume_pdf(result: TailoredResult,
                                  sec_st=section_style, b_st=body_style,
                                  sub_st=subhead_style, d_st=date_style,
                                  bul_st=bullet_style, it_st=italic_style,
-                                 div_col=DIV_C, right_align_dates: bool = True) -> list:
+                                 div_col=DIV_C, right_align_dates: bool = True,
+                                 link_hex: str = accent_hex) -> list:
         items = []
         r = result.resume
         title = _section_label(s, key)
@@ -544,6 +577,9 @@ def generate_resume_pdf(result: TailoredResult,
             title_markup = f"<u>{_esc(title)}</u>"
         else:
             title_markup = _esc(title)
+
+        def lk(txt: str) -> str:
+            return linkify_rl_markup(txt, link_map=content_links, link_hex=link_hex)
 
         def add_hdr():
             items.append(Paragraph(title_markup, sec_st))
@@ -577,42 +613,42 @@ def generate_resume_pdf(result: TailoredResult,
 
         if key == "summary" and r.summary and r.summary.strip():
             add_hdr()
-            items.append(Paragraph(_esc(r.summary.strip()), b_st))
+            items.append(Paragraph(lk(r.summary.strip()), b_st))
 
         elif key == "education" and r.education:
             add_hdr()
             for edu in r.education:
-                left = f"<b>{_esc(edu.degree)}</b>"
+                left = f"<b>{lk(edu.degree)}</b>"
                 if edu.institution:
-                    left += f" — {_esc(edu.institution)}"
+                    left += f" — {lk(edu.institution)}"
                 add_row_with_date(left, edu.year)
                 if edu.details and edu.details.strip():
-                    items.append(Paragraph(_esc(edu.details.strip()), it_st))
+                    items.append(Paragraph(lk(edu.details.strip()), it_st))
 
         elif key == "experience" and r.experience:
             add_hdr()
             for exp in r.experience:
-                left = f"<b>{_esc(exp.title)}</b>"
+                left = f"<b>{lk(exp.title)}</b>"
                 if exp.company:
-                    left += f"  |  {_esc(exp.company)}"
+                    left += f"  |  {lk(exp.company)}"
                 add_row_with_date(left, exp.dates)
                 for b in exp.bullets:
                     if b.strip():
-                        items.append(Paragraph(f"{_esc(bullet_ch)} {_esc(b.strip())}", bul_st))
+                        items.append(Paragraph(f"{_esc(bullet_ch)} {lk(b.strip())}", bul_st))
 
         elif key == "projects" and r.projects:
             add_hdr()
             for proj in r.projects:
-                left = f"<b>{_esc(proj.name)}</b>"
+                left = f"<b>{lk(proj.name)}</b>"
                 if proj.technologies:
                     techs = _esc(", ".join(proj.technologies))
                     left += f"  |  <font size={date_sz}>{techs}</font>"
                 items.append(Paragraph(left, sub_st))
                 if proj.description and proj.description.strip():
-                    items.append(Paragraph(_esc(proj.description.strip()), it_st))
+                    items.append(Paragraph(lk(proj.description.strip()), it_st))
                 for b in proj.bullets:
                     if b.strip():
-                        items.append(Paragraph(f"{_esc(bullet_ch)} {_esc(b.strip())}", bul_st))
+                        items.append(Paragraph(f"{_esc(bullet_ch)} {lk(b.strip())}", bul_st))
 
         elif key == "skills" and (r.skills.technical or r.skills.other):
             add_hdr()
@@ -627,7 +663,7 @@ def generate_resume_pdf(result: TailoredResult,
             add_hdr()
             for cert in r.certifications:
                 if cert.strip():
-                    items.append(Paragraph(f"{_esc(bullet_ch)} {_esc(cert.strip())}", bul_st))
+                    items.append(Paragraph(f"{_esc(bullet_ch)} {lk(cert.strip())}", bul_st))
 
         return items
 
@@ -687,6 +723,8 @@ def generate_resume_pdf(result: TailoredResult,
         sb_secs = [k for k in ordered if k in (s.sidebar_sections or ["skills", "education", "certifications"])]
         mn_secs = [k for k in ordered if k not in sb_secs]
 
+        sb_link_hex = "#cfe2ff" if is_dark_sb else accent_hex
+
         def _make_sidebar_story() -> list:
             st = []
             # Put contact info neatly in sidebar
@@ -699,13 +737,13 @@ def generate_resume_pdf(result: TailoredResult,
                 if s.heading_use_divider_line:
                     st.append(HRFlowable(width="100%", thickness=0.5, color=SB_DIV, spaceAfter=_sp(3)))
                 for cp in contacts:
-                    st.append(Paragraph(_esc(cp), sb_body_st))
+                    st.append(Paragraph(linkify_rl_markup(cp, link_map=contact_links, link_hex=sb_link_hex), sb_body_st))
             for k in sb_secs:
                 st.extend(_build_section_flowables(
                     k, sb_w - 2 * pad_x,
                     sec_st=sb_section_st, b_st=sb_body_st, sub_st=sb_sub_st,
                     d_st=sb_body_st, bul_st=sb_bul_st, it_st=sb_it_st,
-                    div_col=SB_DIV, right_align_dates=False,
+                    div_col=SB_DIV, right_align_dates=False, link_hex=sb_link_hex,
                 ))
             return st
 
@@ -749,7 +787,10 @@ def generate_resume_pdf(result: TailoredResult,
         candidate.linkedin, candidate.github, candidate.portfolio,
     ] if p]
     if contact_parts:
-        story.append(Paragraph(_esc(" | ".join(contact_parts)), contact_style))
+        story.append(Paragraph(
+            linkify_rl_markup(" | ".join(contact_parts), link_map=contact_links, link_hex=accent_hex),
+            contact_style,
+        ))
 
     for key in ordered:
         story.extend(_build_section_flowables(key, usable_w))
@@ -775,7 +816,8 @@ def _pdf_page_count(pdf_bytes: bytes) -> int:
 
 
 def generate_resume_pdf_one_page(result: TailoredResult,
-                                  style: Optional["ResumeStyle"] = None) -> bytes:
+                                  style: Optional["ResumeStyle"] = None,
+                                  source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """
     Generate a PDF resume guaranteed to fit on exactly ONE page.
 
@@ -798,6 +840,7 @@ def generate_resume_pdf_one_page(result: TailoredResult,
             _space_scale=space_scale,
             _font_scale=font_scale,
             _margin_scale=margin_scale,
+            source_links=source_links,
         )
         pages = _pdf_page_count(pdf_bytes)
         logger.info(
@@ -922,10 +965,11 @@ def _para_has_numpr(p_elem) -> bool:
     return pPr is not None and pPr.find(f"{{{W}}}numPr") is not None
 
 
-def _clone_para_with_text(proto_elem, text: str):
+def _clone_para_with_text(proto_elem, text: str, part=None, link_map=None, link_color_rgb=None):
     """
     Return a deep copy of a w:p XML element with ALL text content replaced
-    by *text*, preserving w:pPr and the first content run's w:rPr.
+    by *text* (preserving clickable hyperlinks when *part* is provided),
+    keeping w:pPr and the first content run's w:rPr intact.
     """
     from lxml import etree
 
@@ -935,7 +979,7 @@ def _clone_para_with_text(proto_elem, text: str):
     p = copy.deepcopy(proto_elem)
 
     rPr = None
-    for run in p.findall(f"{{{W}}}r"):
+    for run in p.findall(f".//{{{W}}}r"):
         t_nodes = run.findall(f"{{{W}}}t")
         if any((t.text or "").strip() for t in t_nodes):
             rPr_node = run.find(f"{{{W}}}rPr")
@@ -954,6 +998,16 @@ def _clone_para_with_text(proto_elem, text: str):
     for tag in _CONTENT_TAGS:
         for elem in p.findall(tag):
             p.remove(elem)
+
+    if part is not None:
+        append_docx_text_with_links(
+            p, part, text if text is not None else "",
+            link_map=link_map,
+            base_rPr=rPr,
+            link_color_rgb=link_color_rgb,
+            underline_links=True,
+        )
+        return p
 
     r_new = etree.SubElement(p, f"{{{W}}}r")
     if rPr is not None:
@@ -1092,26 +1146,27 @@ def _populate_sections_with_add(add_fn, result: TailoredResult, style, section_k
 
 
 def _style_fallback_docx(result: TailoredResult,
-                          original_docx_bytes: bytes) -> bytes:
+                          original_docx_bytes: bytes,
+                          source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """Fall back to style-based generation when template XML cloning is not usable."""
     try:
         from app.services.style_extractor import extract_style_from_docx
         style = extract_style_from_docx(original_docx_bytes)
     except Exception:
         style = None
-    return generate_resume_docx(result, style=style)
+    return generate_resume_docx(result, style=style, source_links=source_links)
 
 
 def generate_resume_docx_from_template(result: TailoredResult,
-                                        template_docx_bytes: bytes) -> bytes:
+                                        template_docx_bytes: bytes,
+                                        source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """
     Generate the tailored-resume DOCX using *template_docx_bytes* as an in-place
     XML formatting mold so the visual design, typography, borders, shading, and
     section order of the uploaded template are preserved.
 
     Supports both paragraph-based single-column DOCX templates and 2-column
-    table-based DOCX templates. Falls back to style-based DOCX generation if
-    XML cloning is not applicable.
+    table-based DOCX templates, preserving clickable hyperlinks.
     """
     from docx import Document
     from app.services.style_extractor import extract_style_from_docx, _collect_docx_paragraphs
@@ -1122,10 +1177,11 @@ def generate_resume_docx_from_template(result: TailoredResult,
         doc = Document(io.BytesIO(template_docx_bytes))
     except Exception as exc:
         logger.warning("Template DOCX open failed (%s) — style fallback", exc)
-        return _style_fallback_docx(result, template_docx_bytes)
+        return _style_fallback_docx(result, template_docx_bytes, source_links=source_links)
 
     t_style = extract_style_from_docx(template_docx_bytes)
     ordered = _ordered_sections(t_style, result.resume)
+    contact_links, content_links = build_link_maps(result, source_links)
 
     # ── Path A: Two-column table template ─────────────────────────────────────
     if t_style.layout_mode == "two_column":
@@ -1151,14 +1207,20 @@ def generate_resume_docx_from_template(result: TailoredResult,
                 mn_paras = [p for p in mn_cell.paragraphs if p.text.strip()]
                 sb_proto = _extract_prototypes_from_paras(sb_paras)
                 mn_proto = _extract_prototypes_from_paras(mn_paras)
+                sb_is_dark = bool(t_style.sidebar_bg_rgb and sum(t_style.sidebar_bg_rgb) < 380)
 
                 def _clear_and_fill(cell, proto_map, is_sidebar: bool):
                     tc = cell._tc
                     for p_el in list(tc.findall(f"{{{W}}}p")):
                         tc.remove(p_el)
 
-                    def cell_add(role: str, text: str):
-                        tc.append(_clone_para_with_text(proto_map[role], text))
+                    link_rgb = (180, 212, 255) if (is_sidebar and sb_is_dark) else t_style.accent_color_rgb
+
+                    def cell_add(role: str, text: str, use_contact_links: bool = False):
+                        lmap = contact_links if (use_contact_links or role == "contact") else content_links
+                        tc.append(_clone_para_with_text(
+                            proto_map[role], text, part=doc.part, link_map=lmap, link_color_rgb=link_rgb,
+                        ))
 
                     bul_needs_glyph = not _para_has_numpr(proto_map["bullet"])
                     if is_sidebar:
@@ -1167,7 +1229,7 @@ def generate_resume_docx_from_template(result: TailoredResult,
                         if contacts:
                             cell_add("heading", "CONTACT" if t_style.heading_all_caps else "Contact")
                             for cp in contacts:
-                                cell_add("body", cp)
+                                cell_add("body", cp, use_contact_links=True)
                         secs = [k for k in ordered if k in (t_style.sidebar_sections or ["skills", "education", "certifications"])]
                     else:
                         c = result.candidate
@@ -1191,13 +1253,13 @@ def generate_resume_docx_from_template(result: TailoredResult,
                         return out
                 except Exception as exc:
                     logger.warning("2-col template DOCX save failed (%s) — style fallback", exc)
-                    return _style_fallback_docx(result, template_docx_bytes)
+                    return _style_fallback_docx(result, template_docx_bytes, source_links=source_links)
 
     # ── Path B: Single-column template (scan body + tables for prototypes) ────
     all_paras = _collect_docx_paragraphs(doc)
     if len(all_paras) < 3:
         logger.info("Too few paragraphs for template approach — style fallback")
-        return _style_fallback_docx(result, template_docx_bytes)
+        return _style_fallback_docx(result, template_docx_bytes, source_links=source_links)
 
     proto = _extract_prototypes_from_paras(all_paras)
 
@@ -1210,7 +1272,10 @@ def generate_resume_docx_from_template(result: TailoredResult,
             body.remove(child)
 
     def add(role: str, text: str) -> None:
-        elem = _clone_para_with_text(proto[role], text)
+        lmap = contact_links if role == "contact" else content_links
+        elem = _clone_para_with_text(
+            proto[role], text, part=doc.part, link_map=lmap, link_color_rgb=t_style.accent_color_rgb,
+        )
         if sect_pr is not None:
             sect_pr.addprevious(elem)
         else:
@@ -1253,4 +1318,4 @@ def generate_resume_docx_from_template(result: TailoredResult,
         return out
     except Exception as exc:
         logger.warning("Template save failed (%s) — style fallback", exc)
-        return _style_fallback_docx(result, template_docx_bytes)
+        return _style_fallback_docx(result, template_docx_bytes, source_links=source_links)

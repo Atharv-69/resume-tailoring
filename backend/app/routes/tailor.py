@@ -24,13 +24,14 @@ from app.services.resume_generator import (
     generate_resume_pdf_one_page,
     generate_resume_text,
 )
-from app.services.resume_parser import parse_resume, ExtractionError
+from app.services.resume_parser import parse_resume, extract_resume_links, ExtractionError
 from app.services.style_extractor import (
     extract_style_from_docx,
     extract_style_from_pdf,
     DEFAULT_STYLE,
 )
 from app.utils.file_utils import sanitize_filename
+from app.utils.link_utils import merge_source_links_into_result
 from app.utils.validators import (
     validate_file_size,
     validate_jd_input,
@@ -188,6 +189,8 @@ async def tailor_resume(
             detail="An error occurred while reading your resume. Please try again.",
         )
 
+    source_links = extract_resume_links(resume_bytes, safe_resume_name)
+
     # ── Determine active formatting style ─────────────────────────────────────
     # Default mode → strictly use the application's built-in DEFAULT_STYLE.
     # Custom mode  → strictly extract style/layout from the uploaded template_file.
@@ -265,18 +268,28 @@ async def tailor_resume(
             detail="An unexpected error occurred during AI processing. Please try again.",
         )
 
+    merge_source_links_into_result(result, source_links)
+
     # ── Generate documents in the chosen template format ONLY ─────────────────
     try:
         if mode == "custom" and template_ext == "docx" and template_bytes is not None:
             resume_docx_bytes = generate_resume_docx_from_template(
-                result, template_bytes
+                result, template_bytes, source_links=source_links
             )
         else:
-            resume_docx_bytes = generate_resume_docx(result, style=active_style)
+            resume_docx_bytes = generate_resume_docx(
+                result, style=active_style, source_links=source_links
+            )
 
-        resume_pdf_bytes = generate_resume_pdf_one_page(result, style=active_style)
-        cl_docx_bytes    = generate_cover_letter_docx(result, style=active_style)
-        cl_pdf_bytes     = generate_cover_letter_pdf(result, style=active_style)
+        resume_pdf_bytes = generate_resume_pdf_one_page(
+            result, style=active_style, source_links=source_links
+        )
+        cl_docx_bytes    = generate_cover_letter_docx(
+            result, style=active_style, source_links=source_links
+        )
+        cl_pdf_bytes     = generate_cover_letter_pdf(
+            result, style=active_style, source_links=source_links
+        )
         preview_resume   = generate_resume_text(result)
     except Exception:
         logger.exception("Document generation error")

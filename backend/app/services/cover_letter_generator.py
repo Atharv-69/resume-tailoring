@@ -12,6 +12,11 @@ import logging
 from typing import Optional, TYPE_CHECKING
 
 from app.models.schemas import TailoredResult
+from app.utils.link_utils import (
+    append_docx_text_with_links,
+    build_link_maps,
+    linkify_rl_markup,
+)
 
 if TYPE_CHECKING:
     from app.services.style_extractor import ResumeStyle
@@ -24,10 +29,12 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def generate_cover_letter_docx(result: TailoredResult,
-                                style: Optional["ResumeStyle"] = None) -> bytes:
+                                style: Optional["ResumeStyle"] = None,
+                                source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """Return a DOCX cover letter as bytes."""
     from app.services.style_extractor import DEFAULT_STYLE
     s = style or DEFAULT_STYLE
+    contact_links, content_links = build_link_maps(result, source_links)
 
     from docx import Document
     from docx.shared import Pt, Inches, RGBColor
@@ -47,17 +54,29 @@ def generate_cover_letter_docx(result: TailoredResult,
 
     def para(text: str, bold: bool = False, size: float = 11.0,
              align=WD_ALIGN_PARAGRAPH.LEFT, space_before: float = 0,
-             space_after: float = 4, color=None, font: str = None):
+             space_after: float = 4, color=None, font: str = None,
+             link_map: Optional[dict[str, str]] = None):
         p = doc.add_paragraph()
         p.alignment = align
         p.paragraph_format.space_before = Pt(space_before)
         p.paragraph_format.space_after  = Pt(space_after)
-        run = p.add_run(text)
-        run.font.name = font or s.body_font
-        run.font.size = Pt(size)
-        run.font.bold = bold
-        if color:
-            run.font.color.rgb = RGBColor(*color)
+        if link_map is not None:
+            append_docx_text_with_links(
+                p._p, doc.part, text,
+                link_map=link_map,
+                font_name=font or s.body_font,
+                font_size_pt=size,
+                bold=bold,
+                base_color_rgb=color,
+                link_color_rgb=s.accent_color_rgb,
+            )
+        else:
+            run = p.add_run(text)
+            run.font.name = font or s.body_font
+            run.font.size = Pt(size)
+            run.font.bold = bold
+            if color:
+                run.font.color.rgb = RGBColor(*color)
         return p
 
     # ── Candidate header ──────────────────────────────────────────────────────
@@ -67,12 +86,13 @@ def generate_cover_letter_docx(result: TailoredResult,
     contacts = [
         p for p in [
             candidate.email, candidate.phone, candidate.location,
-            candidate.linkedin, candidate.github,
+            candidate.linkedin, candidate.github, candidate.portfolio,
         ] if p
     ]
     if contacts:
         para(" | ".join(contacts), size=s.contact_size,
-             color=s.contact_color_rgb, space_after=10, font=s.contact_font)
+             color=s.contact_color_rgb, space_after=10, font=s.contact_font,
+             link_map=contact_links)
 
     # ── Divider ───────────────────────────────────────────────────────────────
     from docx.oxml import OxmlElement
@@ -99,7 +119,8 @@ def generate_cover_letter_docx(result: TailoredResult,
     body_sz = max(10.0, s.body_size)
     for i, paragraph_text in enumerate(paragraphs):
         space_after = 8 if i < len(paragraphs) - 1 else 12
-        para(paragraph_text, size=body_sz, space_after=space_after, space_before=0)
+        para(paragraph_text, size=body_sz, space_after=space_after, space_before=0,
+             link_map=content_links)
 
     # ── Signature ─────────────────────────────────────────────────────────────
     para("Sincerely,", size=body_sz, space_after=20)
@@ -115,10 +136,13 @@ def generate_cover_letter_docx(result: TailoredResult,
 # ─────────────────────────────────────────────────────────────────────────────
 
 def generate_cover_letter_pdf(result: TailoredResult,
-                               style: Optional["ResumeStyle"] = None) -> bytes:
+                               style: Optional["ResumeStyle"] = None,
+                               source_links: Optional[list[tuple[str, str]]] = None) -> bytes:
     """Return a PDF cover letter as bytes using ReportLab."""
     from app.services.style_extractor import DEFAULT_STYLE, map_to_rl_font
     s = style or DEFAULT_STYLE
+    contact_links, content_links = build_link_maps(result, source_links)
+    accent_hex = f"#{s.accent_color_rgb[0]:02x}{s.accent_color_rgb[1]:02x}{s.accent_color_rgb[2]:02x}"
 
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle
@@ -189,9 +213,12 @@ def generate_cover_letter_pdf(result: TailoredResult,
 
     story.append(Paragraph(_xml_escape(c.name.upper() or "CANDIDATE NAME"), name_style))
 
-    contacts = [p for p in [c.email, c.phone, c.location, c.linkedin, c.github] if p]
+    contacts = [p for p in [c.email, c.phone, c.location, c.linkedin, c.github, c.portfolio] if p]
     if contacts:
-        story.append(Paragraph(_xml_escape(" | ".join(contacts)), contact_style))
+        story.append(Paragraph(
+            linkify_rl_markup(" | ".join(contacts), link_map=contact_links, link_hex=accent_hex),
+            contact_style,
+        ))
 
     story.append(HRFlowable(
         width="100%", thickness=0.8, color=ACCENT,
@@ -203,7 +230,10 @@ def generate_cover_letter_pdf(result: TailoredResult,
         paragraphs = [cover.strip()]
 
     for p_text in paragraphs:
-        story.append(Paragraph(_xml_escape(p_text), body_style))
+        story.append(Paragraph(
+            linkify_rl_markup(p_text, link_map=content_links, link_hex=accent_hex),
+            body_style,
+        ))
 
     story.append(Paragraph("Sincerely,", body_style))
     story.append(Paragraph(_xml_escape(c.name or "Candidate Name"), sig_style))
