@@ -15,6 +15,7 @@ A fast, privacy-first application that tailors your Master Resume to a target Jo
   - **Default Template**: Clean, ATS-ready single-page layout built into the app.
   - **Upload Custom Template**: Independently upload any `.docx` or `.pdf` template (supports both single-column and two-column sidebar layouts, custom section ordering, fonts, colors, and dividers).
 - **Strict 1-Page PDF Enforcement**: Automatically verifies rendered PDF page count with PyMuPDF and compacts spacing/margins when needed so the output always fits on 1 page without text overlap.
+- **Clickable Hyperlink Preservation**: Extracts embedded hyperlinks (LinkedIn, GitHub, portfolio, email, project/certification links) from uploaded PDF and DOCX resumes and preserves them as real clickable links in both PDF and DOCX outputs.
 - **Tailored Cover Letter & ATS Summary**: Generates a matching PDF/DOCX cover letter plus matched skills, emphasized experience, and unsupported requirements.
 - **Free-Tier LLM Cascade**: Configured for OpenRouter free models by default, with optional Anthropic or OpenAI overrides.
 
@@ -97,13 +98,14 @@ Then open **http://localhost:8000** in your browser.
 │   │   ├── routes/tailor.py        # POST /api/tailor & GET /api/health
 │   │   ├── services/
 │   │   │   ├── ai_service.py       # LLM prompt & OpenRouter cascade
-│   │   │   ├── resume_parser.py    # PDF/DOCX text extraction
+│   │   │   ├── resume_parser.py    # PDF/DOCX text & hyperlink extraction
 │   │   │   ├── jd_parser.py        # JD text extraction
 │   │   │   ├── style_extractor.py  # Template style & layout extractor
 │   │   │   ├── resume_generator.py # DOCX (template/style) + 1-page PDF generator
 │   │   │   └── cover_letter_generator.py
 │   │   └── utils/
 │   │       ├── file_utils.py
+│   │       ├── link_utils.py       # Hyperlink normalization & DOCX/PDF linking
 │   │       └── validators.py
 │   ├── test_pipeline.py            # Offline pipeline smoke test
 │   ├── requirements.txt
